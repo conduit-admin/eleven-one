@@ -1,13 +1,15 @@
 /* 11-1 — оформление «Бумага», как у «Лучезарности» (web/styles/bumaga.md
-   в knowledge). Отсюда взято нужное одной странице: белый лист с муаром,
-   чёрная обводка всего, кроме металла, платиновые плашки разделов, Golos
-   крупно, жирным — только заголовки. Свободны в цвете только обложки
-   документов. Тема одна, светлая. */
+   в knowledge). Отсюда взято нужное одной странице: белый фон с лучами
+   из знака, чёрная обводка всего, кроме металла, платиновые плашки
+   разделов бруском, Golos крупно, жирным — только заголовки. Свободны
+   в цвете только обложки документов. Темы две — дневная и ночная,
+   зеркало дневной, как на «Лучезарности». */
 
 :root {
-  color-scheme: only light;
+  color-scheme: light;
 
   --plane: #FFFFFF;
+  --paper: #FFFFFF;
   --surface: #FFFFFF;
   --ink: #16131C;
   --ink-muted: #756E80;
@@ -18,6 +20,19 @@
   /* Платина — плашки разделов и линии муара. */
   --plat: #D5D8DE;
   --plat-plate: #C3C8D1;
+  /* Объём плашки — брусок, как на «Лучезарности»: лицо светлее сверху
+     и темнее книзу, по верхней грани тонкий свет, по нижней — тень,
+     под лицом твёрдый торец в три пункта. Размытого ничего: на плоской
+     странице в чёткой рамке мягкая тень читалась грязью. */
+  --plate-sheen: linear-gradient(142deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 46%);
+  --plat-face: linear-gradient(180deg, #D6DAE1, #B3B9C4);
+  --plat-glow: rgba(255, 255, 255, 0.95);
+  --plat-light: rgba(255, 255, 255, 0.9);
+  --plat-shade: rgba(40, 46, 60, 0.28);
+  --plat-side: #8B92A0;
+  --plate-count: rgba(20, 17, 24, 0.62);
+  --done: #E29AB4;
+  --page-rays: url("luchi.svg?v=dac848dc");
 
   --black: #141118;
   --frame: 2.5px solid var(--black);
@@ -62,16 +77,45 @@
 
 html, body { margin: 0; padding: 0; }
 
-/* Фон — муар орденской ленты платиновыми линиями, плитка 480 на 360
-   из репозитория «Лучезарности» (tools/muar.py там). По середине окна,
-   чтобы поля слева и справа были одинаковыми. */
+/* Фон — лучи из знака «Лучезарности», как на ней самой: тонкие серые
+   линии расходятся из центра знака в шапке. Рисунок привязан к знаку,
+   а не к окну, и едет вместе со страницей. Рисунки — из репозитория
+   «Лучезарности» (tools/luchi.py там). До них фоном был муар —
+   muar.svg лежит рядом.
+
+   Рисунок огромный, 4400 пунктов, и торчал бы за край страницы. Обрезает
+   его тело страницы: overflow: clip, в отличие от hidden, не делает
+   из блока прокручиваемую область. У html overflow задан явно: пока он
+   visible, браузер переносит overflow тела на окно, и обрезка
+   превращается в прокрутку вбок. Где clip не поддержан, лучей нет. */
 html {
   scrollbar-gutter: stable;
   background-color: var(--plane);
-  background-image: url("muar.svg");
-  background-size: 480px 360px;
-  background-position: 50% 0;
 }
+
+.page-rays { display: none; }
+
+@supports (overflow: clip) {
+  html { overflow: auto; }
+  body { overflow: clip; }
+
+  .page-rays {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 4400px;
+    height: 4400px;
+    margin: -2200px 0 0 -2200px;
+    background: var(--page-rays) center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+}
+
+/* Обёртка знака держит под ним лучи. Своего слоя у неё нет нарочно:
+   лучи с z-index: -1 должны уйти под всю страницу, а не под обёртку. */
+.brand-wrap { position: relative; flex: none; line-height: 0; }
 
 body {
   color: var(--ink);
@@ -155,9 +199,18 @@ body {
    вытягиваются от центра, толще и светлее, кольцо на миг толще,
    за 0,7 секунды всё возвращается. Поворота нет: он загнал бы луч
    на ноги «Л». */
-.znak-rays { transform-origin: 50px 50px; }
+.znak-rays, .znak-legs { transform-origin: 50px 50px; }
 .znak-btn.tap .znak-rays { animation: rays-flash .7s cubic-bezier(.2, .8, .3, 1); }
+/* Белые ноги «Л» вытягиваются вместе с лучами, но слабее: они и так
+   доходят почти до края круга. */
+.znak-btn.tap .znak-legs { animation: legs-flash .7s cubic-bezier(.2, .8, .3, 1); }
 .znak-btn.tap .znak { animation: ring-flash .7s cubic-bezier(.2, .8, .3, 1); }
+
+@keyframes legs-flash {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
 
 @keyframes rays-flash {
   0%   { transform: scale(1);   stroke: #FDD17A; stroke-width: 2.6; }
@@ -192,8 +245,11 @@ body {
 
 .block { margin-bottom: 26px; }
 
-/* Заголовок раздела — платиновая плашка: заливка, косой блик, светлое
-   пятно в правом углу, серая тень. Металл не обводится. */
+/* Заголовок раздела — платиновая плашка бруском, как на «Лучезарности»:
+   заливка, косой блик, светлое пятно в правом углу, твёрдый торец снизу.
+   Радиус как у листов под ней, без светлой кромки и размытой тени.
+   Металл не обводится. Торец — тень без размытия, поэтому отступ под
+   плашкой на его три пункта больше. */
 .block-head {
   position: relative;
   overflow: hidden;
@@ -201,14 +257,14 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 12px;
-  padding: 11px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: var(--radius-sm);
+  margin: 0 0 15px;
+  padding: 12px 17px;
+  border: 0;
+  border-radius: var(--radius);
   background-color: var(--plat-plate);
-  background-image: linear-gradient(142deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 46%);
-  box-shadow: 0 2px 6px rgba(40, 46, 60, 0.12), 0 22px 44px -26px rgba(40, 46, 60, 0.5),
-              inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  background-image: var(--plate-sheen), var(--plat-face);
+  box-shadow: inset 0 1px 0 var(--plat-light), inset 0 -1px 0 var(--plat-shade),
+              0 3px 0 var(--plat-side);
   color: var(--black);
 }
 
@@ -221,7 +277,7 @@ body {
   width: 62%;
   padding-bottom: 62%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95), transparent 68%);
+  background: radial-gradient(circle, var(--plat-glow), transparent 68%);
   pointer-events: none;
 }
 
@@ -235,7 +291,7 @@ body {
 
 .block-count {
   margin-left: auto;
-  color: rgba(20, 17, 24, 0.62);
+  color: var(--plate-count);
   font-size: 15px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -435,7 +491,7 @@ body {
   padding: 3px;
   border: var(--frame-sm);
   border-radius: 9px;
-  background: var(--surface);
+  background: var(--paper);
   object-fit: contain;
 }
 
@@ -552,7 +608,7 @@ body {
 }
 
 /* Полный балл — цвет сделанного со шкалы продвижения. */
-.sc-full { background: #E29AB4; }
+.sc-full { background: var(--done); border-color: var(--black); color: #141118; }
 
 /* Ноль — серый край, как у нерешённой задачи: брался, но не вышло. */
 .sc-zero { border-color: var(--line); color: var(--ink-muted); font-weight: 500; }
@@ -580,7 +636,7 @@ body {
 
 /* Пятёрка — жёлтая пилюля в той же обводке. Золото на чёрном было
    слишком сильным (владелец, 11.10.2026). */
-.mark-top { background: var(--gold-logo); }
+.mark-top { background: var(--gold-logo); color: #141118; }
 
 .res-note {
   margin: 10px 0 0;
@@ -629,3 +685,50 @@ body {
   .thumb, .nothumb, .row-logo { width: 48px; height: 48px; }
   .row-logo { padding: 3px; }
 }
+
+/* ── ночная тема ───────────────────────────────────────────
+
+   Зеркало дневной, как на «Лучезарности»: страница и лист — чистый
+   чёрный, лист виден только обводкой, как днём белый на белом. Текст
+   молочный, обводка на тон тише — в полную силу она спорила бы
+   с текстом. Тему ставит метка data-theme на <html>: скрипт в <head>
+   до отрисовки, нажатие на знак — потом. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --plane: #000000;
+  --surface: #000000;
+  --ink: #EBE7F0;
+  --ink-muted: #9A95A3;
+  --quiet: rgba(255, 255, 255, 0.07);
+  --line: #4A4752;
+
+  --black: #EBE7F0;
+  --frame: 2.5px solid #C9C4D1;
+  --frame-sm: 2px solid #C9C4D1;
+
+  /* ночной брусок — графит: свет только по верхней грани и слабый,
+     торец темнее лица, но не чёрный, иначе на чёрной странице его нет */
+  --plat-plate: #2A2E35;
+  --plate-sheen: linear-gradient(142deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0) 46%);
+  --plat-face: linear-gradient(180deg, #3D424C, #24272D);
+  --plat-glow: rgba(255, 255, 255, 0.22);
+  --plat-light: rgba(255, 255, 255, 0.28);
+  --plat-shade: rgba(0, 0, 0, 0.55);
+  --plat-side: #1D2025;
+  --plate-count: #A9A6AF;
+
+  /* конец шкалы продвижения ночью светлее, как на «Лучезарности» */
+  --done: #F0B3C8;
+  --page-rays: url("luchi-dark.svg?v=1d0338bc");
+}
+
+/* Бумага под миниатюрами белая и ночью — рисунки чёрным по белому;
+   рамка не нужна, белая бумага сама себе край. */
+[data-theme="dark"] .thumb { border-color: var(--paper); }
+
+/* Смена темы кругом из знака: кадры «до» и «после» лежат друг на друге
+   без собственного растворения, круг вырезает скрипт. Слой знака
+   (theme-origin) трогать нельзя: по нему скрипт находит центр круга,
+   а спрячешь его кадры — знак на полсекунды исчезнет. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

@@ -5,10 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Сайт для класса, ссылка ходит по чату: искать его поисковикам незачем. -->
 <meta name="robots" content="noindex, nofollow">
-<!-- Тема одна, светлая, как у «Лучезарности»: «only light» — чтобы Chrome
-     на Android с тёмным режимом не перекрашивал страницу сам. -->
-<meta name="color-scheme" content="only light">
+<!-- Темы две, дневная и ночная, как у «Лучезарности». Тему ставит скрипт
+     ниже, до отрисовки, иначе ночью страница мигнула бы белым: выбор,
+     сохранённый нажатием на знак, а без него настройка системы. Ключ общий
+     для сайтов владельца: они живут на одном адресе conduit-admin.github.io,
+     и ночь, включённая на одном, включена на всех. Тот же ключ — в app.js. -->
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#FFFFFF">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("conduit-admin:theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") {
+    t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  document.documentElement.setAttribute("data-theme", t);
+  if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#000000";
+})();
+</script>
 <title>11-1</title>
 <!-- Логотип «Петли» (10.10.2026): 11-1 прописью, одной непрерывной
      линией — три петли «l», между второй и третьей связка поднимается
@@ -25,7 +39,7 @@
      экран» берёт имя и иконку наугад. Устроен как у «Лучезарности». -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/style.css?v=15">
+<link rel="stylesheet" href="assets/style.css?v=16">
 </head>
 <body>
 <div class="wrap">
@@ -53,9 +67,12 @@
     <h1 class="sr-only">11-1 — работы и разборы для класса</h1>
     <!-- Знак «Лучезарности» — справа, как в шапке контрольной: он стоит
          на всём, что делает владелец. Эталон — manim/channel/logo.svg
-         в knowledge, перенесён как есть. При нажатии лучи вспыхивают —
-         та же анимация, что на самой «Лучезарности». -->
-    <button class="logo znak-btn" type="button" aria-label="Лучезарность">
+         в knowledge, перенесён как есть. При нажатии лучи вспыхивают
+         и меняется тема — как на самой «Лучезарности». Обёртка держит
+         под знаком фон страницы — лучи из его центра. -->
+    <span class="brand-wrap">
+    <span class="page-rays" aria-hidden="true"></span>
+    <button class="logo znak-btn" type="button" aria-label="Лучезарность: тёмная тема" aria-pressed="false">
       <svg class="brand-logo znak" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
         <circle cx="50" cy="50" r="50" fill="#000"/>
         <g class="znak-rays" stroke="#FDD17A" stroke-width="2.6">
@@ -70,11 +87,14 @@
           <line x1="43.0" y1="50.0" x2="20.0" y2="50.0"/>
           <line x1="43.9" y1="53.5" x2="15.4" y2="70.0"/>
         </g>
-        <polygon points="50.0,50.0 61.5,76.3 73.0,89.8 67.0,73.1" fill="#fff"/>
-        <polygon points="50.0,50.0 33.0,73.1 27.0,89.8 38.5,76.3" fill="#fff"/>
+        <g class="znak-legs">
+          <polygon points="50.0,50.0 61.5,76.3 73.0,89.8 67.0,73.1" fill="#fff"/>
+          <polygon points="50.0,50.0 33.0,73.1 27.0,89.8 38.5,76.3" fill="#fff"/>
+        </g>
         <circle cx="50" cy="50" r="4.5" fill="#fff"/>
       </svg>
     </button>
+    </span>
   </header>
 
   <!-- Каркас виден, пока скрипт ходит за индексом: пустая страница на это
@@ -89,6 +109,6 @@
   <!-- Подвала с «Обновлено …» нет (владелец, 10.10.2026): дата и так
        стоит у каждой строки. -->
 </div>
-<script defer src="assets/app.js?v=10"></script>
+<script defer src="assets/app.js?v=11"></script>
 </body>
 </html>

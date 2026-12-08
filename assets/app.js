@@ -311,7 +311,8 @@
     main.appendChild(el("p", "empty", "Список не загрузился. Обновите страницу."));
   }
 
-  /* Логотипы в шапке — кнопки: нажатие только запускает анимацию.
+  /* Логотипы в шапке — кнопки: нажатие запускает анимацию, знак ещё
+     и меняет тему (ниже).
      Класс снимается и ставится заново, чтобы она повторялась и при
      нажатии подряд; click ловит и палец, и Enter с пробелом. */
   document.querySelectorAll(".logo").forEach(function (btn) {
@@ -325,6 +326,91 @@
       btn.classList.remove("tap");
     });
   });
+
+  /* Смена темы — нажатием на знак «Лучезарности», как на ней самой.
+     Тему до отрисовки уже поставил скрипт в <head>; здесь её только
+     меняют. Нажатие запоминает выбор, и дальше он важнее системы; пока
+     выбора нет, тема идёт за системой и на лету. Ключ общий для сайтов
+     владельца: localStorage на conduit-admin.github.io у них один. */
+  var THEME_KEY = "conduit-admin:theme";
+
+  (function enableThemeSwitch() {
+    var btn = document.querySelector(".znak-btn");
+    if (!btn) return;
+    var root = document.documentElement;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var media = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function saved() {
+      try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; }
+    }
+
+    function show(theme) {
+      root.setAttribute("data-theme", theme);
+      if (meta) meta.content = theme === "dark" ? "#000000" : "#FFFFFF";
+      btn.setAttribute("aria-pressed", String(theme === "dark"));
+    }
+
+    show(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+    /* Новая тема раскрывается кругом из центра знака за 0,55 с. Центр
+       берётся по месту знака в кадре перехода: на телефоне кадр больше
+       окна. Где перехода нет или движение выключено — тема меняется сразу. */
+    function switchTo(theme) {
+      if (!document.startViewTransition ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches) { show(theme); return; }
+      btn.style.viewTransitionName = "theme-origin";
+      var vt = document.startViewTransition(function () { show(theme); });
+      vt.ready.then(function () {
+        var c = circleFrom();
+        var at = "px at " + c.x + "px " + c.y + "px)";
+        root.animate(
+          { clipPath: ["circle(0" + at, "circle(" + c.r + at] },
+          { duration: 550, easing: "cubic-bezier(.4, 0, .2, 1)",
+            pseudoElement: "::view-transition-new(root)" });
+      }).catch(function () { /* переход прерван — тема уже стоит */ });
+      vt.finished.then(unname, unname);
+    }
+
+    function unname() { btn.style.viewTransitionName = ""; }
+
+    function circleFrom() {
+      var mark = getComputedStyle(root, "::view-transition-group(theme-origin)");
+      var frame = getComputedStyle(root, "::view-transition-group(root)");
+      var m = /matrix\(([^)]+)\)/.exec(mark.transform);
+      var w = parseFloat(mark.width), h = parseFloat(mark.height);
+      var W = parseFloat(frame.width), H = parseFloat(frame.height);
+      var x, y;
+      if (m && w && h) {
+        var p = m[1].split(",");
+        x = parseFloat(p[4]) + w / 2;
+        y = parseFloat(p[5]) + h / 2;
+      } else {
+        var b = btn.getBoundingClientRect();
+        x = b.left + b.width / 2;
+        y = b.top + b.height / 2;
+      }
+      if (!W || !H) {
+        W = window.innerWidth;
+        H = Math.max(window.innerHeight, screen.height || 0);
+      }
+      var r = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
+      return { x: x, y: y, r: Math.ceil(r) + 2 };
+    }
+
+    btn.addEventListener("click", function () {
+      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      switchTo(next);
+    });
+
+    var follow = function (e) {
+      var s = saved();
+      if (s !== "light" && s !== "dark") show(e.matches ? "dark" : "light");
+    };
+    if (media.addEventListener) media.addEventListener("change", follow);
+    else if (media.addListener) media.addListener(follow);
+  })();
 
   /* no-cache — сверяться с сервером при каждом открытии: список меняется,
      а Pages держит файлы в кэше по десять минут. */
