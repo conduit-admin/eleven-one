@@ -321,8 +321,11 @@
       void btn.offsetWidth;
       btn.classList.add("tap");
     });
-    /* Анимации внутри кнопки одной длины: первая кончилась — кончились все. */
-    btn.addEventListener("animationend", function () {
+    /* У знака анимации одной длины: первая кончилась — кончились все.
+       У «Ритма» прорези кончают в разное время: ждём последнюю. */
+    btn.addEventListener("animationend", function (e) {
+      var end = btn.querySelector("[data-tap-end]");
+      if (end && e.target !== end) return;
       btn.classList.remove("tap");
     });
   });
